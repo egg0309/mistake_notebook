@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}关于{% endblock %}
+
+{% block content %}
+<div class="jumbotron">
+    <h1 class="display-4"><i class="fas fa-book-open"></i> AI拍照错题本</h1>
+    <p class="lead">帮助学生高效管理错题的智能系统</p>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3><i class="fas fa-info-circle"></i> 项目背景</h3>
+            </div>
+            <div class="card-body">
+                <p>传统的错题整理方式耗时费力，学生需要手动抄写题目、分类整理。本系统利用AI技术，实现拍照上传、自动识别、智能分类，帮助学生高效管理错题，提升学习效率。</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h3><i class="fas fa-step-forward"></i> 使用步骤</h3>
+            </div>
+            <div class="card-body">
+                <ol>
+                    <li>注册并登录账号</li>
+                    <li>进入上传页面，拍摄或选择错题图片</li>
+                    <li>系统自动识别图片中的文字</li>
+                    <li>AI自动分析学科、错误类型、难度并提取关键词</li>
+                    <li>确认无误后保存错题</li>
+                    <li>在首页查看错题列表和统计分析</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning text-white">
+                <h3><i class="fas fa-code-branch"></i> 技术架构</h3>
+            </div>
+            <div class="card-body">
+                <ul>
+                    <li><strong>后端:</strong> Flask 2.0+</li>
+                    <li><strong>数据库:</strong> SQLite3</li>
+                    <li><strong>OCR识别:</strong> PaddleOCR</li>
+                    <li><strong>分词:</strong> jieba</li>
+                    <li><strong>大模型:</strong> DeepSeek API</li>
+                    <li><strong>前端:</strong> Bootstrap 5 + Chart.js</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h3><i class="fas fa-list-alt"></i> 依赖清单</h3>
+            </div>
+            <div class="card-body">
+                <ul>
+                    <li>Flask==2.3.3</li>
+                    <li>Flask-Session==0.5.0</li>
+                    <li>paddlepaddle==3.0.0</li>
+                    <li>paddleocr==3.0.0</li>
+                    <li>jieba==0.42.1</li>
+                    <li>requests==2.31.0</li>
+                    <li>Pillow==10.1.0</li>
+                    <li>flask-cors==4.0.0</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-dark text-white">
+                <h3><i class="fas fa-external-link-alt"></i> 模型来源</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-robot fa-3x mb-2"></i>
+                                <h5>PaddleOCR</h5>
+                                <a href="https://github.com/PaddlePaddle/PaddleOCR" target="_blank" class="btn btn-primary btn-sm">GitHub</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-file-word fa-3x mb-2"></i>
+                                <h5>jieba</h5>
+                                <a href="https://github.com/fxsjy/jieba" target="_blank" class="btn btn-primary btn-sm">GitHub</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-network-wired fa-3x mb-2"></i>
+                                <h5>MobileNetV2</h5>
+                                <a href="https://arxiv.org/abs/1801.04381" target="_blank" class="btn btn-primary btn-sm">论文</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
