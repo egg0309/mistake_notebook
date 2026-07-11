@@ -7,10 +7,8 @@ env/
 venv/
 .env
 data/mistakes.db
-data/train_data.json
 uploads/
 models/bert_subject_classifier/
 test_marked.py
-~$*.docx
 .DS_Store
 Thumbs.db
