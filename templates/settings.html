@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}设置{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6 offset-md-3">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h2><i class="fas fa-cog"></i> 大模型配置</h2>
+            </div>
+            <div class="card-body">
+                {% if success %}
+                <div class="alert alert-success">{{ success }}</div>
+                {% endif %}
+                
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">大模型提供商</label>
+                        <select class="form-select" name="llm_provider" id="llmProvider" onchange="toggleApiKey()">
+                            {% for provider in llm_providers %}
+                            <option value="{{ provider.id }}" {% if selected_provider == provider.id %}selected{% endif %}>
+                                {{ provider.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text mt-1">
+                            <strong>Ollama (本地):</strong> 需要先安装 Ollama 并下载模型，如 `ollama pull qwen2:7b`<br>
+                            <strong>DeepSeek:</strong> 访问 <a href="https://platform.deepseek.com/" target="_blank">DeepSeek平台</a> 获取API Key<br>
+                            <strong>GLM-4:</strong> 访问 <a href="https://open.bigmodel.cn/" target="_blank">智谱AI开放平台</a> 获取API Key<br>
+                            <strong>MiniMax:</strong> 访问 <a href="https://platform.minimax.chat/" target="_blank">MiniMax平台</a> 获取API Key
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3" id="apiKeyField">
+                        <label class="form-label">API Key</label>
+                        <input type="password" class="form-control" name="api_key" 
+                               value="{{ api_key }}" placeholder="请输入API Key">
+                        <div class="form-text">Ollama本地部署无需API Key</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">模型名称</label>
+                        <input type="text" class="form-control" name="model_name" 
+                               value="{{ model_name }}" placeholder="如: deepseek-chat, glm-4, qwen2:7b">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-save"></i> 保存配置
+                    </button>
+                </form>
+                
+                <div class="mt-4 p-3 bg-light rounded">
+                    <h5><i class="fas fa-info-circle"></i> 使用说明</h5>
+                    <ul class="list-unstyled text-sm">
+                        <li><strong>Ollama 本地部署:</strong></li>
+                        <li class="ms-2">1. 安装 Ollama: <code>https://ollama.com/download</code></li>
+                        <li class="ms-2">2. 下载模型: <code>ollama pull qwen2:7b</code></li>
+                        <li class="ms-2">3. 启动服务: <code>ollama serve</code></li>
+                        <li class="ms-2">4. 选择 "Ollama (本地)" 并保存</li>
+                        <li><br></li>
+                        <li><strong>云端API:</strong></li>
+                        <li class="ms-2">1. 注册对应平台账号</li>
+                        <li class="ms-2">2. 获取API Key</li>
+                        <li class="ms-2">3. 填入API Key并保存</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleApiKey() {
+    var provider = document.getElementById('llmProvider').value;
+    var apiKeyField = document.getElementById('apiKeyField');
+    
+    if (provider === 'ollama') {
+        apiKeyField.style.display = 'none';
+    } else {
+        apiKeyField.style.display = 'block';
+    }
+}
+
+toggleApiKey();
+</script>
+{% endblock %}

@@ -8,7 +8,7 @@
         <h2><i class="fas fa-list"></i> 错题列表</h2>
         <div class="mb-3">
             <form class="row g-3" method="GET">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <select class="form-select" name="subject" onchange="this.form.submit()">
                         <option value="">全科学科</option>
                         {% for s in subjects %}
@@ -16,7 +16,15 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
+                    <select class="form-select" name="question_type" onchange="this.form.submit()">
+                        <option value="">全部题型</option>
+                        {% for qt in question_types %}
+                        <option value="{{ qt }}" {% if selected_question_type == qt %}selected{% endif %}>{{ qt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
                     <select class="form-select" name="error_type" onchange="this.form.submit()">
                         <option value="">全部类型</option>
                         {% for et in error_types %}
@@ -24,7 +32,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <a href="{{ url_for('export_csv') }}" class="btn btn-success">
                         <i class="fas fa-download"></i> 导出CSV
                     </a>
@@ -45,6 +53,7 @@
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
                                 <span class="badge bg-primary">{{ mistake['subject'] }}</span>
+                                <span class="badge bg-secondary">{{ mistake.get('question_type', '其他') }}</span>
                                 <span class="badge bg-danger">{{ mistake['error_type'] }}</span>
                                 <span class="badge bg-warning text-dark">{{ mistake['difficulty'] }}</span>
                             </div>
@@ -168,6 +177,11 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch(`/mistakes/${id}`)
                 .then(res => res.json())
                 .then(data => {
+                    var suggestionHtml = '';
+                    if (data.review_suggestion && !data.review_suggestion.includes('请配置') && !data.review_suggestion.includes('API请求失败')) {
+                        suggestionHtml = data.review_suggestion;
+                    }
+                    
                     document.getElementById('modalContent').innerHTML = `
                         <div class="row">
                             <div class="col-md-4">
@@ -175,6 +189,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             </div>
                             <div class="col-md-8">
                                 <p><strong>学科:</strong> ${data.subject}</p>
+                                <p><strong>题型:</strong> ${data.question_type || '其他'}</p>
                                 <p><strong>错误类型:</strong> ${data.error_type}</p>
                                 <p><strong>难度:</strong> ${data.difficulty}</p>
                                 <p><strong>关键词:</strong> ${data.keywords}</p>
@@ -185,18 +200,16 @@ document.addEventListener('DOMContentLoaded', function() {
                             <h5>识别文本</h5>
                             <pre class="bg-light p-3 rounded">${data.ocr_text}</pre>
                         </div>
-                        ${data.review_suggestion ? `
+                        ${suggestionHtml ? `
                         <div class="mt-4">
                             <h5>AI复习建议</h5>
-                            <div class="bg-primary bg-opacity-10 p-3 rounded">${data.review_suggestion}</div>
+                            <div class="bg-primary bg-opacity-10 p-3 rounded markdown-body">${suggestionHtml}</div>
                         </div>
                         ` : ''}
                         <div class="mt-4">
-                            ${!data.review_suggestion ? `
                             <button class="btn btn-primary generate-suggestion-btn" data-id="${id}">
                                 <i class="fas fa-robot"></i> 生成复习建议
                             </button>
-                            ` : ''}
                             <button class="btn btn-warning edit-btn" data-id="${id}">
                                 <i class="fas fa-edit"></i> 编辑
                             </button>

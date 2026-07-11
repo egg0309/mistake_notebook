@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('marked available:', typeof marked !== 'undefined');
+    
     document.addEventListener('click', function(e) {
         if (e.target.classList.contains('generate-suggestion-btn')) {
             var id = e.target.dataset.id;
@@ -11,10 +13,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
+                        var suggestionHtml = '';
+                        if (data.suggestion.includes('API请求失败') || data.suggestion.includes('请配置')) {
+                            suggestionHtml = '<p>' + data.suggestion + '</p>';
+                        } else {
+                            suggestionHtml = data.suggestion;
+                        }
                         btn.parentElement.innerHTML = `
-                            <div class="bg-primary bg-opacity-10 p-3 rounded">
+                            <div class="bg-primary bg-opacity-10 p-3 rounded markdown-body">
                                 <h5>AI复习建议</h5>
-                                ${data.suggestion}
+                                ${suggestionHtml}
                             </div>
                         `;
                     } else {
@@ -23,10 +31,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         alert('生成失败: ' + data.error);
                     }
                 })
-                .catch(error => {
+                .catch(err => {
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fas fa-robot"></i> 生成复习建议';
-                    alert('生成失败: ' + error.message);
+                    alert('生成失败');
                 });
         }
         

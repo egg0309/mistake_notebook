@@ -1,16 +1,17 @@
 import os
 import uuid
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify, send_from_directory, make_response
-from config import SECRET_KEY, UPLOAD_FOLDER, ALLOWED_EXTENSIONS, MAX_CONTENT_LENGTH, SUBJECTS, ERROR_TYPES, DIFFICULTY_LEVELS
+from config import SECRET_KEY, UPLOAD_FOLDER, ALLOWED_EXTENSIONS, MAX_CONTENT_LENGTH, SUBJECTS, ERROR_TYPES, DIFFICULTY_LEVELS, QUESTION_TYPES, LLM_PROVIDERS
 from auth import register_user, login_user
 from ocr_engine import ocr_engine
 from analyzer import analyzer
 from models import (
     get_user_by_id, get_mistakes, get_mistake_by_id, add_mistake, delete_mistake,
     update_mistake, get_mistakes_count_by_subject, get_mistakes_count_by_error_type,
-    get_mistakes_trend, get_history, export_mistakes_to_csv
+    get_mistakes_count_by_question_type, get_mistakes_trend, get_history, export_mistakes_to_csv,
+    add_history, save_settings, get_settings
 )
-from deepseek_client import deepseek_client
+from llm_client import llm_client
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
@@ -36,10 +37,16 @@ def index():
     user = get_user_by_id(session['user_id'])
     subject = request.args.get('subject', '')
     error_type = request.args.get('error_type', '')
-    mistakes = get_mistakes(session['user_id'], subject=subject if subject else None, error_type=error_type if error_type else None)
+    question_type = request.args.get('question_type', '')
+    difficulty = request.args.get('difficulty', '')
+    mistakes = get_mistakes(session['user_id'], 
+                           subject=subject if subject else None, 
+                           error_type=error_type if error_type else None,
+                           question_type=question_type if question_type else None)
     
     subject_stats = get_mistakes_count_by_subject(session['user_id'])
     error_type_stats = get_mistakes_count_by_error_type(session['user_id'])
+    question_type_stats = get_mistakes_count_by_question_type(session['user_id'])
     trend_stats = get_mistakes_trend(session['user_id'])
     
     return render_template('index.html',
@@ -47,10 +54,15 @@ def index():
                            mistakes=mistakes,
                            subjects=SUBJECTS,
                            error_types=ERROR_TYPES,
+                           question_types=QUESTION_TYPES,
+                           difficulty_levels=DIFFICULTY_LEVELS,
                            selected_subject=subject,
                            selected_error_type=error_type,
+                           selected_question_type=question_type,
+                           selected_difficulty=difficulty,
                            subject_stats=subject_stats,
                            error_type_stats=error_type_stats,
+                           question_type_stats=question_type_stats,
                            trend_stats=trend_stats)
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -130,6 +142,7 @@ def upload():
                 'subject': analysis['subject'],
                 'error_type': analysis['error_type'],
                 'difficulty': analysis['difficulty'],
+                'question_type': analysis['question_type'],
                 'keywords': analysis['keywords']
             })
         
@@ -138,7 +151,8 @@ def upload():
     return render_template('upload.html',
                            subjects=SUBJECTS,
                            error_types=ERROR_TYPES,
-                           difficulty_levels=DIFFICULTY_LEVELS)
+                           difficulty_levels=DIFFICULTY_LEVELS,
+                           question_types=QUESTION_TYPES)
 
 @app.route('/save_mistake', methods=['POST'])
 @login_required
@@ -149,6 +163,7 @@ def save_mistake():
     subject = data.get('subject')
     error_type = data.get('error_type')
     difficulty = data.get('difficulty')
+    question_type = data.get('question_type', '其他')
     keywords = data.get('keywords')
     
     if not image_path or not ocr_text:
@@ -161,6 +176,7 @@ def save_mistake():
         subject,
         error_type,
         difficulty,
+        question_type,
         keywords
     )
     
@@ -202,6 +218,7 @@ def get_mistake_detail(mistake_id):
         'subject': mistake['subject'],
         'error_type': mistake['error_type'],
         'difficulty': mistake['difficulty'],
+        'question_type': mistake.get('question_type', '其他'),
         'keywords': mistake['keywords'],
         'review_suggestion': mistake['review_suggestion'],
         'created_at': mistake['created_at']
@@ -221,6 +238,7 @@ def update_mistake_route(mistake_id):
         subject=data.get('subject'),
         error_type=data.get('error_type'),
         difficulty=data.get('difficulty'),
+        question_type=data.get('question_type'),
         keywords=data.get('keywords')
     )
     
@@ -233,17 +251,65 @@ def generate_suggestion(mistake_id):
     if not mistake or mistake['user_id'] != session['user_id']:
         return jsonify({'success': False, 'error': '权限不足'})
     
-    suggestion = deepseek_client.generate_review_suggestion({
+    settings = get_settings(session['user_id'])
+    if settings:
+        llm_client.set_provider(
+            settings.get('llm_provider', 'deepseek'),
+            settings.get('api_key', ''),
+            settings.get('model_name', 'deepseek-chat')
+        )
+    
+    suggestion = llm_client.generate_review_suggestion({
         'subject': mistake['subject'],
         'error_type': mistake['error_type'],
         'difficulty': mistake['difficulty'],
+        'question_type': mistake.get('question_type', '其他'),
         'keywords': mistake['keywords'],
         'ocr_text': mistake['ocr_text']
     })
     
-    update_mistake(mistake_id, review_suggestion=suggestion)
+    if 'API请求失败' not in suggestion and '请配置' not in suggestion and 'AI生成失败' not in suggestion:
+        update_mistake(mistake_id, review_suggestion=suggestion)
     
     return jsonify({'success': True, 'suggestion': suggestion})
+
+@app.route('/settings', methods=['GET', 'POST'])
+@login_required
+def settings():
+    user = get_user_by_id(session['user_id'])
+    
+    if request.method == 'POST':
+        provider = request.form.get('llm_provider', 'deepseek')
+        api_key = request.form.get('api_key', '')
+        model_name = request.form.get('model_name', '')
+        
+        save_settings(session['user_id'], provider, api_key, model_name)
+        
+        add_history(session['user_id'], '设置', f'更新LLM配置: {provider}')
+        
+        return render_template('settings.html', 
+                               user=user,
+                               llm_providers=LLM_PROVIDERS,
+                               selected_provider=provider,
+                               api_key=api_key,
+                               model_name=model_name,
+                               success='配置已保存')
+    
+    settings = get_settings(session['user_id'])
+    if settings:
+        return render_template('settings.html', 
+                               user=user,
+                               llm_providers=LLM_PROVIDERS,
+                               selected_provider=settings.get('llm_provider', 'deepseek'),
+                               api_key=settings.get('api_key', ''),
+                               model_name=settings.get('model_name', 'deepseek-chat'))
+    else:
+        return render_template('settings.html', 
+                               user=user,
+                               llm_providers=LLM_PROVIDERS,
+                               selected_provider='deepseek',
+                               api_key='',
+                               model_name='deepseek-chat')
 
 @app.route('/export_csv')
 @login_required
