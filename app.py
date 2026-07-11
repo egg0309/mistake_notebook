@@ -8,7 +8,7 @@ from analyzer import analyzer
 from models import (
     get_user_by_id, get_mistakes, get_mistake_by_id, add_mistake, delete_mistake,
     update_mistake, get_mistakes_count_by_subject, get_mistakes_count_by_error_type,
-    get_mistakes_count_by_question_type, get_mistakes_trend, get_history, export_mistakes_to_csv,
+    get_mistakes_count_by_question_type, get_mistakes_trend, get_history,
     add_history, save_settings, get_settings
 )
 from llm_client import llm_client
@@ -310,15 +310,6 @@ def settings():
                                selected_provider='deepseek',
                                api_key='',
                                model_name='deepseek-chat')
-
-@app.route('/export_csv')
-@login_required
-def export_csv():
-    csv_content = export_mistakes_to_csv(session['user_id'])
-    response = make_response(csv_content)
-    response.headers['Content-Type'] = 'text/csv'
-    response.headers['Content-Disposition'] = 'attachment; filename=mistakes.csv'
-    return response
 
 @app.route('/history')
 @login_required
