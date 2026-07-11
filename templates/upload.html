@@ -42,6 +42,11 @@
 </div>
 
 <script>
+var subjects = {{ subjects | tojson }};
+var errorTypes = {{ error_types | tojson }};
+var difficultyLevels = {{ difficulty_levels | tojson }};
+var questionTypes = {{ question_types | tojson }};
+
 document.addEventListener('DOMContentLoaded', function() {
     var uploadForm = document.getElementById('uploadForm');
     var uploadBtn = document.getElementById('uploadBtn');
@@ -70,64 +75,71 @@ document.addEventListener('DOMContentLoaded', function() {
                 uploadStatus.innerHTML = '<div class="alert alert-success">识别成功！</div>';
                 showResult(data);
             } else {
-                uploadStatus.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+                uploadStatus.innerHTML = '<div class="alert alert-danger">' + data.error + '</div>';
             }
         })
         .catch(error => {
             uploadBtn.disabled = false;
             uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> 上传并识别';
-            uploadStatus.innerHTML = `<div class="alert alert-danger">上传失败: ${error.message}</div>`;
+            uploadStatus.innerHTML = '<div class="alert alert-danger">上传失败: ' + error.message + '</div>';
         });
     });
     
     function showResult(data) {
-        resultPanel.innerHTML = `
-            <div class="mb-4">
-                <h5>预览图片</h5>
-                <img src="/uploads/${data.image_path}" class="img-fluid rounded" style="max-height: 300px;">
-            </div>
+        var subjectOptions = subjects.map(function(s) {
+            return '<option value="' + s + '"' + (data.subject == s ? ' selected' : '') + '>' + s + '</option>';
+        }).join('');
+        
+        var errorTypeOptions = errorTypes.map(function(et) {
+            return '<option value="' + et + '"' + (data.error_type == et ? ' selected' : '') + '>' + et + '</option>';
+        }).join('');
+        
+        var difficultyOptions = difficultyLevels.map(function(d) {
+            return '<option value="' + d + '"' + (data.difficulty == d ? ' selected' : '') + '>' + d + '</option>';
+        }).join('');
+        
+        var questionTypeOptions = questionTypes.map(function(qt) {
+            return '<option value="' + qt + '"' + (data.question_type == qt ? ' selected' : '') + '>' + qt + '</option>';
+        }).join('');
+        
+        resultPanel.innerHTML = 
+            '<div class="mb-4">' +
+                '<h5>预览图片</h5>' +
+                '<img src="/uploads/' + data.image_path + '" class="img-fluid rounded" style="max-height: 300px;">' +
+            '</div>' +
             
-            <div class="mb-3">
-                <label class="form-label">识别文本</label>
-                <textarea class="form-control" id="ocrText" rows="5">${data.ocr_text}</textarea>
-            </div>
+            '<div class="mb-3">' +
+                '<label class="form-label">识别文本</label>' +
+                '<textarea class="form-control" id="ocrText" rows="5">' + escapeHtml(data.ocr_text) + '</textarea>' +
+            '</div>' +
             
-            <div class="row g-3 mb-3">
-                <div class="col-md-4">
-                    <label class="form-label">学科</label>
-                    <select class="form-select" id="subject">
-                        {% for s in subjects %}
-                        <option value="{{ s }}" {% if data.subject == s %}selected{% endif %}>{{ s }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">错误类型</label>
-                    <select class="form-select" id="errorType">
-                        {% for et in error_types %}
-                        <option value="{{ et }}" {% if data.error_type == et %}selected{% endif %}>{{ et }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">难度</label>
-                    <select class="form-select" id="difficulty">
-                        {% for d in difficulty_levels %}
-                        <option value="{{ d }}" {% if data.difficulty == d %}selected{% endif %}>{{ d }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
+            '<div class="row g-3 mb-3">' +
+                '<div class="col-md-3">' +
+                    '<label class="form-label">学科</label>' +
+                    '<select class="form-select" id="subject">' + subjectOptions + '</select>' +
+                '</div>' +
+                '<div class="col-md-3">' +
+                    '<label class="form-label">题型</label>' +
+                    '<select class="form-select" id="questionType">' + questionTypeOptions + '</select>' +
+                '</div>' +
+                '<div class="col-md-3">' +
+                    '<label class="form-label">错误类型</label>' +
+                    '<select class="form-select" id="errorType">' + errorTypeOptions + '</select>' +
+                '</div>' +
+                '<div class="col-md-3">' +
+                    '<label class="form-label">难度</label>' +
+                    '<select class="form-select" id="difficulty">' + difficultyOptions + '</select>' +
+                '</div>' +
+            '</div>' +
             
-            <div class="mb-3">
-                <label class="form-label">关键词</label>
-                <input type="text" class="form-control" id="keywords" value="${data.keywords}">
-            </div>
+            '<div class="mb-3">' +
+                '<label class="form-label">关键词</label>' +
+                '<input type="text" class="form-control" id="keywords" value="' + escapeHtml(data.keywords) + '">' +
+            '</div>' +
             
-            <button class="btn btn-success w-100" id="saveBtn">
-                <i class="fas fa-save"></i> 保存错题
-            </button>
-        `;
+            '<button class="btn btn-success w-100" id="saveBtn">' +
+                '<i class="fas fa-save"></i> 保存错题' +
+            '</button>';
         
         document.getElementById('saveBtn').addEventListener('click', function() {
             saveMistake(data.image_path);
@@ -135,10 +147,11 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     function saveMistake(imagePath) {
-        var data = {
+        var mistakeData = {
             image_path: imagePath,
             ocr_text: document.getElementById('ocrText').value,
             subject: document.getElementById('subject').value,
+            question_type: document.getElementById('questionType').value,
             error_type: document.getElementById('errorType').value,
             difficulty: document.getElementById('difficulty').value,
             keywords: document.getElementById('keywords').value
@@ -147,7 +160,7 @@ document.addEventListener('DOMContentLoaded', function() {
         fetch('/save_mistake', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
+            body: JSON.stringify(mistakeData)
         })
         .then(res => res.json())
         .then(result => {
@@ -158,6 +171,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 alert('保存失败: ' + result.error);
             }
         });
+    }
+    
+    function escapeHtml(text) {
+        if(!text) return '';
+        return text.replace(/&/g, '&amp;')
+                   .replace(/</g, '&lt;')
+                   .replace(/>/g, '&gt;')
+                   .replace(/"/g, '&quot;')
+                   .replace(/'/g, '&#039;');
     }
 });
 </script>
